@@ -12,11 +12,15 @@ app.use(express.json());
 
 app.use("/", healthRoute);
 app.use("/", calculateRoute);
+const publicDir = path.join(__dirname, "public");
+app.use(express.static(publicDir));
 app.use("/api", calculateRoute);
 const PORT = process.env.PORT || 5000;
 
 connectDb();
-
+app.get(/.*/, (req, res) => {
+  res.sendFile(path.join(publicDir, "index.html"));
+});
 app.listen(PORT, () => {
   console.log(`Server listening on ${PORT}`);
 });

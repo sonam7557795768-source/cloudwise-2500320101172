@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudWise — Service Model & Cost Advisor</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --border: #334155; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
+    button { background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; border: none; }
+    button.secondary { background: #334155; color: var(--text); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1 1 160px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    .bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; align-items: end; height: 150px; padding-top: 12px; }
+    .bar-col { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 2px; overflow: hidden; }
+.bar { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; z-index: 2; }
+.bar.peak { background: #f59e0b; opacity: 0.7; z-index: 1; }
+    .status { font-size: 13px; color: #38bdf8; min-height: 18px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #0f172a; border: 1px solid var(--border); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h1>CloudWise Advisor</h1>
+          <div class="muted">Roll No: 2500320101172 · Problem 2 · ABES Cloud Rate Card (Simulated)</div>
+        </div>
+        <div class="pill" id="shareBox">Shareable URL: —</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Workload Form</h2>
+      <div class="grid2">
+        <div><label>Users</label><input id="users" type="number" value="400" min="1" /></div>
+        <div><label>Storage (GB)</label><input id="storageGb" type="number" value="250" min="0" /></div>
+        <div><label>Data Transfer Out (GB/month)</label><input id="dataOutGb" type="number" value="500" min="0" /></div>
+        <div>
+          <label>Traffic Template</label>
+          <select id="preset" onchange="applyPreset()">
+            <option value="erp">College ERP (daytime peak)</option>
+            <option value="food">Food Delivery (lunch & dinner spikes)</option>
+            <option value="flat">Steady / Batch</option>
+          </select>
+        </div>
+        <div>
+          <label>OS-level control needed?</label>
+          <select id="osControl"><option value="false">No</option><option value="true">Yes</option></select>
+        </div>
+        <div>
+          <label>Data must stay on campus?</label>
+          <select id="onCampus"><option value="false">No</option><option value="true">Yes</option></select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label>24-Hour Traffic Curve (req/s, 24 comma-separated values)</label>
+        <input id="curve" value="40,35,30,25,30,60,140,260,380,420,390,350,310,340,360,320,250,190,140,110,90,75,60,45" />
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="runEstimate()">Calculate & Save Scenario</button>
+        <button class="secondary" onclick="loadSaved()">Refresh Saved Scenarios</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>2. Recommendation</h2>
+        <div id="recBox" class="muted">Run an estimate to see service & deployment model.</div>
+      </div>
+      <div class="card">
+        <h2>3. Elasticity Summary</h2>
+        <div id="simBox" class="muted">Peak vs elastic scaling metrics appear here.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. 24-Hour Elasticity Chart (Blue = Elastic, Amber = Fixed Peak)</h2>
+      <div class="bars" id="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>5. Monthly Cost Comparison (30-Day Month, ₹)</h2>
+      <table>
+        <thead><tr><th>Option</th><th>Compute</th><th>Storage</th><th>Transfer</th><th>Total</th></tr></thead>
+        <tbody id="costBody"><tr><td colspan="5" class="muted">No calculation yet.</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>6. Saved Scenarios & Side-by-Side Comparison</h2>
+      <div class="row">
+        <div><label>Scenario A</label><select id="cmpA"></select></div>
+        <div><label>Scenario B</label><select id="cmpB"></select></div>
+        <div style="align-self:end;"><button class="secondary" onclick="compareTwo()">Compare A vs B</button></div>
+      </div>
+      <div id="cmpBox" style="margin-top:12px;" class="muted">Select two saved scenarios to compare.</div>
+      <table>
+        <thead><tr><th>ID</th><th>Created</th><th>Recommended</th><th>Shareable Link</th></tr></thead>
+        <tbody id="savedBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>7. How We Decide (Rules)</h2>
+      <ul class="muted" style="margin:0; padding-left:18px; line-height:1.7;">
+        <li>Target utilisation: 70% per instance; minimum 1 instance/hour; 1-hour scale-up delay.</li>
+        <li>Data on campus → Private or Hybrid deployment recommendation.</li>
+        <li>OS-level control required → IaaS / On-premise over managed SaaS.</li>
+        <li>Low/variable traffic → PaaS or On-Demand IaaS; steady high load → Reserved / On-Premise evaluation.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      erp: [40,35,30,25,30,60,140,260,380,420,390,350,310,340,360,320,250,190,140,110,90,75,60,45],
+      food: [80,60,45,35,35,50,90,150,220,280,340,460,520,390,260,210,240,330,490,560,470,310,190,120],
+      flat: Array(24).fill(180)
+    };
+    let savedCache = [];
+
+    function applyPreset() {
+      const key = document.getElementById("preset").value;
+      document.getElementById("curve").value = PRESETS[key].join(",");
+    }
+
+    function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+    async function runEstimate() {
+      const curve = document.getElementById("curve").value.split(",").map(n => Number(n.trim()));
+      if (curve.length !== 24 || curve.some(n => Number.isNaN(n) || n < 0)) {
+        return setStatus("Enter exactly 24 valid non-negative numbers for the traffic curve.");
+      }
+      const payload = {
+        users: Number(document.getElementById("users").value),
+        trafficCurve: curve,
+        storageGb: Number(document.getElementById("storageGb").value),
+        dataOutGb: Number(document.getElementById("dataOutGb").value),
+        osControl: document.getElementById("osControl").value === "true",
+        onCampus: document.getElementById("onCampus").value === "true"
+      };
+      setStatus("Calculating...");
+      try {
+        const res = await fetch("/api/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Estimate failed");
+        renderResult(data);
+        await loadSaved();
+        setStatus("Saved & rendered.");
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
+    }
+function renderResult(data) {
+      const doc = data.scenario || data.data || data;
+      const resObj = doc.result || data.result || {};
+      const id = doc._id || doc.id || data._id || data.id;
+
+      if (id) {
+        const url = `${window.location.origin}/scenario/${id}`;
+        history.replaceState({}, "", `/scenario/${id}`);
+        document.getElementById("shareBox").textContent = `Shareable: ${url}`;
+      }
+
+      const rec = resObj.recommendation || doc.recommendation || data.recommendation || {};
+      const reasonsText = Array.isArray(rec.reasons) ? rec.reasons.join(" ") : (rec.reason || "");
+      document.getElementById("recBox").innerHTML =
+        `<strong>Service:</strong> ${rec.serviceModel || "—"}<br>` +
+        `<strong>Deployment:</strong> ${rec.deploymentModel || "—"}<br>` +
+        (reasonsText ? `<span class="muted">${reasonsText}</span>` : "");
+
+      const sim = resObj.elasticity || doc.elasticity || data.elasticity || {};
+      const waste = sim.overProvisionWastePct ?? sim.overProvisioningWastePct ?? sim.wastePct ?? sim.waste ?? "—";
+      const savings = sim.moneySavedByScaling ?? resObj.savingsVsMostExpensive ?? sim.savings ?? "—";
+      const breaches = sim.slaBreachCount ?? (Array.isArray(sim.slaBreachHours) ? sim.slaBreachHours.length : 0);
+
+      document.getElementById("simBox").innerHTML =
+        `<strong>Waste:</strong> ${waste}%<br>` +
+        `<strong>Savings:</strong> ₹${savings}<br>` +
+        `<strong>SLA Breaches:</strong> ${breaches} hr(s)`;
+
+      const hourly = Array.isArray(sim.hourly) && sim.hourly.length ? sim.hourly : null;
+      const curve = Array.isArray(doc.input?.trafficCurve) && doc.input.trafficCurve.length === 24
+        ? doc.input.trafficCurve
+        : document.getElementById("curve").value.split(",").map(n => Number(n.trim()));
+
+      if (hourly) {
+        const maxVal = Math.max(...hourly.map(h => Math.max(h.activeInstances || 1, h.fixedPeakInstances || 1)), 1);
+        document.getElementById("chart").innerHTML = hourly.map(h => {
+          const active = h.activeInstances ?? h.neededInstances ?? 1;
+          const fixedPeak = h.fixedPeakInstances ?? sim.peakInstances ?? active;
+          const ePct = Math.round((active / maxVal) * 100);
+          const pPct = Math.round((fixedPeak / maxVal) * 100);
+          return `<div class="bar-col" title="Hr ${h.hour}: Elastic ${active} vs Peak ${fixedPeak}${h.slaBreach ? " (SLA Breach)" : ""}">
+            <div class="bar peak" style="position:absolute; bottom:0; height:${pPct}%;"></div>
+            <div class="bar" style="position:relative; height:${ePct}%;"></div>
+          </div>`;
+        }).join("");
+      } else {
+        const elasticHours = sim.hourlyInstances || sim.elasticInstances ||
+          curve.map(v => Math.max(1, Math.ceil((Number.isNaN(v) ? 100 : v) / 140)));
+        const fixedPeak = sim.fixedPeakInstances || Math.max(...elasticHours, 1);
+        const maxVal = Math.max(...elasticHours, fixedPeak, 1);
+        document.getElementById("chart").innerHTML = elasticHours.map((h, i) => {
+          const ePct = Math.round((h / maxVal) * 100);
+          const pPct = Math.round((fixedPeak / maxVal) * 100);
+          return `<div class="bar-col" title="Hr ${i}: Elastic ${h} vs Peak ${fixedPeak}">
+            <div class="bar peak" style="position:absolute; bottom:0; height:${pPct}%;"></div>
+            <div class="bar" style="position:relative; height:${ePct}%;"></div>
+          </div>`;
+        }).join("");
+      }
+
+      const breakdown = resObj.breakdown || {};
+      const labels = {
+        onDemandIaas: "On-Demand IaaS",
+        reservedIaas: "Reserved IaaS",
+        paas: "PaaS",
+        onPrem: "On-Premises",
+        saas: "SaaS"
+      };
+      const rows = Object.entries(labels)
+        .filter(([key]) => breakdown[key])
+        .map(([key, label]) => {
+          const b = breakdown[key];
+          const isRec = resObj.recommended === key ? " (Recommended)" : "";
+          return `<tr>
+            <td>${label}${isRec}</td>
+            <td>₹${b.compute ?? 0}</td>
+            <td>₹${b.storage ?? 0}</td>
+            <td>₹${b.transfer ?? 0}</td>
+            <td><strong>₹${b.monthlyTotal ?? 0}</strong></td>
+          </tr>`;
+        });
+
+      if (rows.length) {
+        document.getElementById("costBody").innerHTML = rows.join("");
+      }
+    }
+
+    async function loadSaved() {
+      try {
+        const res = await fetch("/api/calculations");
+        if (!res.ok) return;
+        const list = await res.json();
+        savedCache = Array.isArray(list) ? list : (list.items || list.calculations || []);
+        const opts = savedCache.map(s => {
+          const id = s.id || s._id;
+          return `<option value="${id}">${id}</option>`;
+        }).join("");
+        document.getElementById("cmpA").innerHTML = opts;
+        document.getElementById("cmpB").innerHTML = opts;
+        document.getElementById("savedBody").innerHTML = savedCache.map(s => {
+          const id = s.id || s._id;
+          const r = s.result || {};
+          const recText = r.recommendation?.serviceModel
+            ? `${r.recommendation.serviceModel} (${r.recommended || ""})`
+            : (r.recommended || "—");
+          return `<tr>
+            <td>${id}</td>
+            <td>${s.createdAt ? new Date(s.createdAt).toLocaleString() : "—"}</td>
+            <td>${recText}</td>
+            <td><a style="color:#38bdf8" href="/scenario/${id}">/scenario/${id}</a></td>
+          </tr>`;
+        }).join("");
+      } catch (_) {}
+    }
+
+    async function compareTwo() {
+      const a = document.getElementById("cmpA").value;
+      const b = document.getElementById("cmpB").value;
+      if (!a || !b) return;
+      const [ra, rb] = await Promise.all([
+        fetch(`/api/calculations/${a}`).then(r => r.json()),
+        fetch(`/api/calculations/${b}`).then(r => r.json())
+      ]);
+      const recA = ra.result?.recommendation || ra.recommendation || {};
+      const recB = rb.result?.recommendation || rb.recommendation || {};
+      document.getElementById("cmpBox").innerHTML =
+        `<strong>${a}:</strong> ${recA.serviceModel || "—"} (${recA.deploymentModel || "—"})<br>` +
+        `<strong>${b}:</strong> ${recB.serviceModel || "—"} (${recB.deploymentModel || "—"})`;
+    }
+
+    (async function init() {
+      await loadSaved();
+      const match = window.location.pathname.match(/^\/scenario\/([^/]+)$/);
+      if (match) {
+        const res = await fetch(`/api/calculations/${match[1]}`);
+        if (res.ok) renderResult(await res.json());
+      }
+    })();
+
+    </script> 
+</body>
+</html>

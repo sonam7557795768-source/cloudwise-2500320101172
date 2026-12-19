@@ -1,28 +1,44 @@
-﻿# CloudWise — Cost Advisor (Problem 2)
+﻿# CloudWise Advisor (Roll No: 2500320101172 — Problem 2)
 
-## 1. Project overview
-CloudWise — Sonam Kumari (2500320101172) — Problem 2: Startup cloud cost, service-model, and elasticity advisor.
+Live App: https://cloudwise-2500320101172.onrender.com/  
+Service ID: `srv-dcijt5nlot8c73b1m6cg`  
+Repository: `sonam7557795768-source/cloudwise-2500320101172`
 
-## 2. System parameters
-Configured in `cloudwise.config.js`: 70% target utilisation, min 1 instance, 1-hour scale-up delay, ABES Cloud rate card (Small ₹4/hr, Medium ₹8/hr, Large ₹16/hr, Reserved 40% off / 720h, PaaS ₹6/hr, SaaS ₹150/user/mo, On-prem ₹2,40,000 over 36 mo + ₹3,000/mo, Storage ₹2/GB-month, Transfer ₹5/GB).
+## 1. Overview
+CloudWise Advisor is a full-stack cloud service model and cost-optimization web application that evaluates college/enterprise workloads across 5 hosting models, simulates 24-hour elasticity against fixed-peak provisioning, and persists shareable scenarios (`/scenario/:id`) in MongoDB Atlas.
 
-## 3. Technical architecture
-Architecture diagram: [Add PNG/PDF path or upload]. Frontend (PaaS/static free host), Backend API on Render Free (PaaS, stateless), Cloud DB (free tier, no Render free Postgres).
+## 2. System Architecture
+- **Frontend SPA (`server/public/index.html`)**: Workload form, recommendation card, elasticity summary, 24-hour elasticity chart, monthly cost comparison table, saved scenarios list, and side-by-side comparison.
+- **Backend API & Static Server (`server/server.js`, `server/routes/*`)**: Exposes `/health` and `/api/calculations` routes, serves static assets, and handles SPA routing for `/scenario/:id`.
+- **Calculation & Elasticity Engine (`server/services/calculator.js`)**: Computes 30-day monthly costs and simulates hourly instance scaling vs. fixed peak.
+- **Database Layer (`server/config/db.js`, `server/models/Calculation.js`)**: Stores `input`, nested `result`, `mode`, and timestamps in MongoDB Atlas.
 
-## 4. Proof of zero cost
-Render Free ($0/mo) and approved free-tier services only. No credit/debit card entered and no paid plan started.
+## 3. Rate Card & Cost Formulae
+Calculations use the simulated ABES Cloud Rate Card over a 30-day month (₹):
+- `monthlyTotal = compute + storage + transfer`
+- Evaluates `onDemandIaas`, `reservedIaas`, `paas`, `onPrem`, and `saas` using `users`, `storageGb`, `dataOutGb`, `osControl`, and `onCampus` constraints.
+- Tracks `recommended` option, `recommendation` metadata, and `savingsVsMostExpensive`.
 
-## 5. Scaling to 800 users
-Concurrent bursts hit API/DB concurrency and scale-up delay first; mitigated via stateless API, horizontal/serverless scaling, and DB pooling.
+## 4. Elasticity Simulation
+- Simulates 24 hourly RPS values (`trafficCurve`) comparing active elastic instances against fixed-peak instances.
+- Outputs `overProvisionWastePct`, `moneySavedByScaling`, `slaBreachCount`, and hourly `slaBreachHours` / `hourly` telemetry.
 
-## 6. Setup and API
-Run locally with `npm install` and `npm start`. Env vars listed in `.env.example` (no secrets in repo). Endpoints: `GET /health`, `POST /api/estimate` (current live: `POST /api/calculate`).
+## 5. API Endpoints
+- `GET /health` — Returns service health and active commit metadata.
+- `POST /api/calculations` — Validates workload input, runs calculation + elasticity simulation, and saves to MongoDB Atlas.
+- `GET /api/calculations` — Lists saved scenarios for dropdowns and the saved scenarios table.
+- `GET /api/calculations/:id` — Retrieves a single saved scenario by ID for shareable reloads and comparisons.
 
-## 7. Important links
-- Live demo: [Add frontend URL]
-- Health: https://cloudwise-2500320101172.onrender.com/health
-- GitHub: https://github.com/sonam7557795768-source/cloudwise-2500320101172
-- Demo video: [Add 2-3 min unlisted YouTube/Drive link]
+## 6. MongoDB Schema
+`Calculation` documents store:
+- `input`: `users`, `trafficCurve` (24 numbers), `storageGb`, `dataOutGb`, `osControl`, `onCampus`
+- `result`: `roll_no`, `problem`, `recommended`, `recommendation`, `savingsVsMostExpensive`, `elasticity`, `breakdown`
+- `mode`, `createdAt`, `updatedAt`
 
-## 8. Declaration
-Individual work for Cloud Hackathon 2026; AI tools used for drafting, debugging, and documentation review.
+## 7. Deployment on Render
+- Hosted as a Render Web Service (`cloudwise-2500320101172`) with auto-deploy enabled on the `main` branch.
+- Environment variables (including the MongoDB Atlas connection string) are configured in Render; free-tier instances may spin down after inactivity and take longer on the first request.
+
+## 8. Testing & Limitations
+- Verified API responses (`200`/`304`), nested `result` mapping in Chrome DevTools, shareable `/scenario/:id` reloads, and Render deployment (`9327d30`).
+- Limitations: Simulated rate card and scaling thresholds; no authentication or role-based access control; free-tier cold starts.

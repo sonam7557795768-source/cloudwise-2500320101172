@@ -4,30 +4,211 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CloudWise — Service Model & Cost Advisor</title>
-  <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --border: #334155; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-    h1, h2, h3 { margin: 0 0 10px; }
-    .muted { color: var(--muted); font-size: 14px; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-    input, select, button { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
-    button { background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; border: none; }
-    button.secondary { background: #334155; color: var(--text); }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .row > * { flex: 1 1 160px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
-    .bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; align-items: end; height: 150px; padding-top: 12px; }
-    .bar-col { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 2px; overflow: hidden; }
-.bar { width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; z-index: 2; }
-.bar.peak { background: #f59e0b; opacity: 0.7; z-index: 1; }
-    .status { font-size: 13px; color: #38bdf8; min-height: 18px; }
-    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #0f172a; border: 1px solid var(--border); font-size: 12px; }
-  </style>
+<style>
+    :root {
+        --bg: #f4f7fc;
+        --card: #ffffff;
+        --text: #172554;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --border: #dbe4f0;
+    }
+
+    * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        padding: 24px;
+    }
+
+    .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+    }
+
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 22px;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+    }
+
+    h1, h2, h3 {
+        margin: 0 0 10px;
+        color: #172554;
+    }
+
+    .muted {
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+    }
+
+    label {
+        display: block;
+        font-size: 13px;
+        color: #475569;
+        margin-bottom: 6px;
+        font-weight: 500;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #172554;
+        outline: none;
+        transition: 0.2s ease;
+    }
+
+    input:focus, select:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    button {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 9px;
+        border: none;
+        background: linear-gradient(135deg, #2563eb, #0ea5e9);
+        color: #ffffff;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 12px rgba(37, 99, 235, 0.2);
+    }
+
+    button.secondary {
+        background: #eaf1fb;
+        color: #1e40af;
+        border: 1px solid #cbdcf5;
+    }
+
+    button.secondary:hover {
+        background: #dbeafe;
+    }
+
+    .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .row > * {
+        flex: 1 1 160px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-size: 14px;
+        background: #ffffff;
+    }
+
+    th, td {
+        border-bottom: 1px solid #e2e8f0;
+        padding: 10px;
+        text-align: left;
+        color: #334155;
+    }
+
+    th {
+        background: #eff6ff;
+        color: #1e40af;
+        font-weight: 700;
+    }
+
+    tr:hover td {
+        background: #f8fafc;
+    }
+
+    .bars {
+        display: grid;
+        grid-template-columns: repeat(24, 1fr);
+        gap: 4px;
+        align-items: end;
+        height: 150px;
+        padding-top: 12px;
+    }
+
+    .bar-col {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: flex-end;
+        gap: 2px;
+        overflow: hidden;
+    }
+
+    .bar {
+        width: 100%;
+        background: #2563eb;
+        border-radius: 4px 4px 0 0;
+        min-height: 2px;
+        z-index: 2;
+    }
+
+    .bar.peak {
+        background: #f59e0b;
+        opacity: 0.75;
+        z-index: 1;
+    }
+
+    .status {
+        font-size: 13px;
+        color: #2563eb;
+        min-height: 18px;
+    }
+
+    .pill {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        font-size: 12px;
+    }
+
+    @media (max-width: 600px) {
+        body {
+            padding: 12px;
+        }
+
+        .card {
+            padding: 15px;
+        }
+
+        .bars {
+            gap: 2px;
+        }
+    }
+</style>
+
 </head>
 <body>
   <div class="wrap">
@@ -145,13 +326,14 @@
         return setStatus("Enter exactly 24 valid non-negative numbers for the traffic curve.");
       }
       const payload = {
-        users: Number(document.getElementById("users").value),
-        trafficCurve: curve,
-        storageGb: Number(document.getElementById("storageGb").value),
-        dataOutGb: Number(document.getElementById("dataOutGb").value),
-        osControl: document.getElementById("osControl").value === "true",
-        onCampus: document.getElementById("onCampus").value === "true"
-      };
+    users: Number(document.getElementById("users").value),
+    trafficCurve: curve,
+    storageGb: Number(document.getElementById("storageGb").value),
+    transferOutGb: Number(document.getElementById("dataOutGb").value),
+    needsOsControl: document.getElementById("osControl").value === "true",
+    dataOnCampus: document.getElementById("onCampus").value === "true"
+};
+      
       setStatus("Calculating...");
       try {
         const res = await fetch("/api/estimate", {
@@ -170,7 +352,7 @@
     }
 function renderResult(data) {
       const doc = data.scenario || data.data || data;
-      const resObj = doc.result || data.result || {};
+      const resObj = doc.result || data.result || doc;
       const id = doc._id || doc.id || data._id || data.id;
 
       if (id) {
@@ -228,7 +410,7 @@ function renderResult(data) {
         }).join("");
       }
 
-      const breakdown = resObj.breakdown || {};
+      const breakdown = resObj.breakdown || doc.breakdown || data.breakdown || {};
       const labels = {
         onDemandIaas: "On-Demand IaaS",
         reservedIaas: "Reserved IaaS",
@@ -284,20 +466,78 @@ function renderResult(data) {
     }
 
     async function compareTwo() {
-      const a = document.getElementById("cmpA").value;
-      const b = document.getElementById("cmpB").value;
-      if (!a || !b) return;
-      const [ra, rb] = await Promise.all([
-        fetch(`/api/calculations/${a}`).then(r => r.json()),
-        fetch(`/api/calculations/${b}`).then(r => r.json())
-      ]);
-      const recA = ra.result?.recommendation || ra.recommendation || {};
-      const recB = rb.result?.recommendation || rb.recommendation || {};
-      document.getElementById("cmpBox").innerHTML =
-        `<strong>${a}:</strong> ${recA.serviceModel || "—"} (${recA.deploymentModel || "—"})<br>` +
-        `<strong>${b}:</strong> ${recB.serviceModel || "—"} (${recB.deploymentModel || "—"})`;
+    const a = document.getElementById("cmpA").value;
+    const b = document.getElementById("cmpB").value;
+
+    if (!a || !b) {
+        return alert("Select two saved scenarios.");
     }
 
+    if (a === b) {
+        return alert("Select two different scenarios.");
+    }
+
+    try {
+        const [resA, resB] = await Promise.all([
+            fetch(`/api/calculations/${a}`),
+            fetch(`/api/calculations/${b}`)
+        ]);
+
+        if (!resA.ok || !resB.ok) {
+            throw new Error("Unable to load scenarios.");
+        }
+
+        const [dataA, dataB] = await Promise.all([
+            resA.json(),
+            resB.json()
+        ]);
+
+        const rA = dataA.result || dataA;
+        const rB = dataB.result || dataB;
+
+        const labels = {
+            onDemandIaas: "On-Demand IaaS",
+            reservedIaas: "Reserved IaaS",
+            paas: "PaaS",
+            saas: "SaaS",
+            onPrem: "On-Premise"
+        };
+
+        let html = `<table>
+            <tr>
+                <th>Cost Model</th>
+                <th>Scenario A</th>
+                <th>Scenario B</th>
+            </tr>`;
+
+        Object.entries(labels).forEach(([key, label]) => {
+            const costA = rA.breakdown?.[key]?.monthlyTotal ?? 0;
+            const costB = rB.breakdown?.[key]?.monthlyTotal ?? 0;
+
+            html += `<tr>
+                <td>${label}</td>
+                <td>₹${costA}</td>
+                <td>₹${costB}</td>
+            </tr>`;
+        });
+
+        html += `</table>`;
+
+        html += `<p><b>Scenario A Recommendation:</b>
+            ${rA.recommendation?.serviceModel || "—"} /
+            ${rA.recommendation?.deploymentModel || "—"}</p>`;
+
+        html += `<p><b>Scenario B Recommendation:</b>
+            ${rB.recommendation?.serviceModel || "—"} /
+            ${rB.recommendation?.deploymentModel || "—"}</p>`;
+
+        document.getElementById("cmpBox").innerHTML = html;
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+    
     (async function init() {
       await loadSaved();
       const match = window.location.pathname.match(/^\/scenario\/([^/]+)$/);
